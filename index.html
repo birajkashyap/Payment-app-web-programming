@@ -530,7 +530,8 @@
     <!-- JavaScript Logic -->
     <script>
       // --- Configuration and State ---
-      const API_URL = "/api";
+      // UPDATED: Pointing to the real backend URL on port 5001 (using 127.0.0.1 for maximum compatibility)
+      const API_URL = "http://127.0.0.1:5001/api";
       const TOKEN_KEY = "financeFlowAuthToken";
       const VIEWS = [
         "login",
@@ -730,6 +731,7 @@
       /** Fetches user data and updates all relevant fields. */
       async function fetchUserData() {
         try {
+          // Calls backend API via secureFetch()
           const data = await secureFetch("/user", { method: "GET" });
           state.user = data;
           const { name, email, balance, joinedDate } = data;
@@ -772,6 +774,7 @@
         }
 
         try {
+          // Calls backend API via secureFetch()
           const data = await secureFetch("/history", { method: "GET" });
           state.history = data;
           const transactions = limit ? data.slice(0, limit) : data;
@@ -788,6 +791,7 @@
           container.innerHTML = ""; // Clear loading/placeholder message
 
           transactions.forEach((tx) => {
+            // NOTE: Assumes transaction object has 'type' (credit/debit), 'description', 'amount', 'date'
             const isCredit = tx.type === "credit";
             const amountText = `${isCredit ? "+" : "-"}${formatCurrency(
               tx.amount
@@ -824,7 +828,6 @@
 
       function updateProfileView() {
         if (state.user) {
-          // All updates handled in fetchUserData, just ensure view is up to date
           // Trigger fetch to ensure freshest data
           fetchUserData();
         }
@@ -854,12 +857,13 @@
             "Registering...";
           document.querySelector("#register-form button").disabled = true;
 
+          // Calls backend API via secureFetch()
           const response = await secureFetch("/register", {
             method: "POST",
             body: JSON.stringify({ name, email, password }),
           });
 
-          // Assuming a successful registration response returns a token or success message
+          // Assuming successful registration response returns a token
           if (response.token) {
             state.token = response.token;
             localStorage.setItem(TOKEN_KEY, response.token);
@@ -896,6 +900,7 @@
             "Logging in...";
           document.querySelector("#login-form button").disabled = true;
 
+          // Calls backend API via secureFetch()
           const response = await secureFetch("/login", {
             method: "POST",
             body: JSON.stringify({ email, password }),
@@ -907,7 +912,6 @@
             alertMessage("Login successful! Welcome back.", "success");
             route("dashboard");
           } else {
-            // Should not happen if API is correct, but safe fallback
             alertMessage("Login failed: Token not received.", "failure");
           }
         } catch (error) {
@@ -952,6 +956,7 @@
         }
 
         if (state.user && amount > state.user.balance) {
+          // This client-side check is helpful but the backend must validate too.
           alertMessage("Transfer failed: Insufficient balance.", "failure");
           return;
         }
@@ -962,16 +967,14 @@
             "Processing...";
           document.querySelector("#send-form button").disabled = true;
 
+          // Calls backend API via secureFetch()
           const response = await secureFetch("/send", {
             method: "POST",
             body: JSON.stringify({ recipientEmail, amount, memo }),
           });
 
           alertMessage(
-            response.message ||
-              `Successfully sent ${formatCurrency(
-                amount
-              )} to ${recipientEmail}.`,
+            response.message || `Transfer initiated successfully.`,
             "success"
           );
           document.getElementById("send-form").reset();
@@ -990,182 +993,6 @@
           document.querySelector("#send-form button").disabled = false;
         }
       }
-
-      // --- Mock API Implementation (for testing without a real backend) ---
-      // REMOVE THIS BLOCK when connecting to a real API!
-      (function mockApiSetup() {
-        const mockUsers = {
-          "test@user.com": {
-            id: "user-123",
-            name: "Alex Johnson",
-            email: "test@user.com",
-            balance: 5000.75,
-            joinedDate: "2023-01-15",
-          },
-          "jane@doe.com": {
-            id: "user-456",
-            name: "Jane Doe",
-            email: "jane@doe.com",
-            balance: 100.0,
-            joinedDate: "2024-05-20",
-          },
-        };
-        let mockHistory = [
-          {
-            id: 1,
-            type: "debit",
-            description: "Payment to Jane Doe",
-            amount: 50.0,
-            date: new Date(Date.now() - 86400000).toISOString(),
-          },
-          {
-            id: 2,
-            type: "credit",
-            description: "Received from Client X",
-            amount: 1200.0,
-            date: new Date(Date.now() - 340000000).toISOString(),
-          },
-          {
-            id: 3,
-            type: "debit",
-            description: "Online Subscription",
-            amount: 15.99,
-            date: new Date(Date.now() - 500000000).toISOString(),
-          },
-        ];
-
-        const MOCK_TOKEN = "mock-jwt-token-12345";
-
-        const originalFetch = window.fetch;
-        window.fetch = (url, config) => {
-          const parts = url.split(API_URL);
-          if (parts.length === 2) {
-            const endpoint = parts[1];
-            const method = config.method;
-            const body = config.body ? JSON.parse(config.body) : {};
-
-            return new Promise((resolve) => {
-              setTimeout(() => {
-                // Simulate network delay
-                let response;
-                let status = 200;
-
-                // Check Authorization for secure endpoints
-                const requiresAuth = !["/register", "/login"].includes(
-                  endpoint
-                );
-                const token =
-                  config.headers?.Authorization?.split("Bearer ")[1];
-
-                if (requiresAuth && token !== MOCK_TOKEN) {
-                  status = 401;
-                  response = {
-                    message: "Unauthorized access or session expired",
-                  };
-                } else {
-                  switch (`${method} ${endpoint}`) {
-                    case "POST /register":
-                      if (mockUsers[body.email]) {
-                        status = 409;
-                        response = { message: "User already exists." };
-                      } else {
-                        mockUsers[body.email] = {
-                          id: `user-${Date.now()}`,
-                          name: body.name,
-                          email: body.email,
-                          balance: 1000.0,
-                          joinedDate: new Date().toISOString(),
-                        };
-                        response = {
-                          message: "Registration successful.",
-                          token: MOCK_TOKEN,
-                        };
-                      }
-                      break;
-
-                    case "POST /login":
-                      if (
-                        mockUsers[body.email] &&
-                        body.password === "password"
-                      ) {
-                        // Mock password check
-                        response = { token: MOCK_TOKEN };
-                      } else {
-                        status = 401;
-                        response = { message: "Invalid credentials." };
-                      }
-                      break;
-
-                    case "GET /user":
-                      // Always return the mock user data
-                      response = mockUsers["test@user.com"];
-                      break;
-
-                    case "GET /history":
-                      // Return the mock history, sorted by date
-                      response = mockHistory.sort(
-                        (a, b) => new Date(b.date) - new Date(a.date)
-                      );
-                      break;
-
-                    case "POST /send":
-                      const sender = mockUsers["test@user.com"];
-                      const recipient = mockUsers[body.recipientEmail];
-
-                      if (!recipient) {
-                        status = 404;
-                        response = { message: "Recipient email not found." };
-                      } else if (sender.balance < body.amount) {
-                        status = 400;
-                        response = { message: "Insufficient balance." };
-                      } else {
-                        // Mock transaction logic
-                        sender.balance -= body.amount;
-                        recipient.balance += body.amount;
-
-                        // Add mock history entries
-                        mockHistory.push({
-                          id: Date.now() + 1,
-                          type: "debit",
-                          description: `Transfer to ${recipient.name}`,
-                          amount: body.amount,
-                          date: new Date().toISOString(),
-                          memo: body.memo,
-                        });
-                        mockHistory.push({
-                          id: Date.now() + 2,
-                          type: "credit",
-                          description: `Received from ${sender.name}`,
-                          amount: body.amount,
-                          date: new Date().toISOString(),
-                          memo: body.memo,
-                        });
-                        response = {
-                          message: "Transfer completed successfully!",
-                        };
-                      }
-                      break;
-
-                    default:
-                      status = 404;
-                      response = { message: "Endpoint not found." };
-                  }
-                }
-
-                resolve({
-                  ok: status >= 200 && status < 300,
-                  status: status,
-                  json: () => Promise.resolve(response),
-                  text: () => Promise.resolve(JSON.stringify(response)),
-                  statusText: status === 401 ? "Unauthorized" : "OK",
-                });
-              }, 500); // 500ms delay for realism
-            }); // FIX: Changed `};` to `});` to close the Promise executor function and the Promise constructor call.
-          }
-          return originalFetch(url, config); // Use original fetch for other requests (e.g., Tailwind CDN)
-        };
-      })();
-      // END MOCK API BLOCK
 
       // --- Initial Load ---
       window.onload = function () {
