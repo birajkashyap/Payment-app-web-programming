@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FinanceFlow - Secure Payments</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configure Tailwind Colors & Font -->
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              "primary-500": "#4F46E5", // Indigo
+              "primary-600": "#4338CA",
+              "secondary-500": "#10B981", // Emerald/Green for success
+              "gray-100": "#F3F4F6",
+              "gray-700": "#374151",
+            },
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      /* Custom non-tailwind styles for smooth transitions and focus states */
+      .card {
+        transition: all 0.3s ease;
+      }
+      .btn {
+        transition: background-color 0.2s, transform 0.1s;
+      }
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+      .input-field:focus {
+        outline: none;
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+      }
+    </style>
+  </head>
+  <body class="bg-gray-100 font-sans min-h-screen flex flex-col">
+    <!-- Navbar (Hidden on Login/Register) -->
+    <nav id="navbar" class="hidden bg-white shadow-md">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between h-16">
+          <!-- Logo -->
+          <div class="flex items-center">
+            <span class="text-xl font-bold text-primary-600">FinanceFlow</span>
+          </div>
+          <!-- Desktop Nav Links -->
+          <div class="hidden sm:ml-6 sm:flex sm:space-x-4 items-center">
+            <a
+              href="#"
+              onclick="route('dashboard')"
+              class="nav-link text-gray-700 hover:text-primary-600 px-3 py-2 rounded-md text-sm font-medium transition duration-150 ease-in-out"
+              data-page="dashboard"
+              >Dashboard</a
+            >
+            <a
+              href="#"
+              onclick="route('transfer')"
+              class="nav-link text-gray-700 hover:text-primary-600 px-3 py-2 rounded-md text-sm font-medium transition duration-150 ease-in-out"
+              data-page="transfer"
+              >Transfer</a
+            >
+            <a
+              href="#"
+              onclick="route('history')"
+              class="nav-link text-gray-700 hover:text-primary-600 px-3 py-2 rounded-md text-sm font-medium transition duration-150 ease-in-out"
+              data-page="history"
+              >History</a
+            >
+            <a
+              href="#"
+              onclick="route('profile')"
+              class="nav-link text-gray-700 hover:text-primary-600 px-3 py-2 rounded-md text-sm font-medium transition duration-150 ease-in-out"
+              data-page="profile"
+              >Profile</a
+            >
+          </div>
+          <!-- Logout Button -->
+          <div class="hidden sm:ml-6 sm:flex sm:items-center">
+            <button
+              onclick="logout()"
+              class="btn bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-4 rounded-lg shadow-md text-sm"
+            >
+              Logout
+            </button>
+          </div>
+
+          <!-- Mobile menu button (Hidden on Login/Register) -->
+          <div class="flex items-center sm:hidden">
+            <button
+              id="mobile-menu-btn"
+              type="button"
+              class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary-500"
+              aria-controls="mobile-menu"
+              aria-expanded="false"
+            >
+              <svg
+                class="block h-6 w-6"
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <!-- Mobile menu, show/hide based on menu state. -->
+      <div class="sm:hidden" id="mobile-menu">
+        <div class="px-2 pt-2 pb-3 space-y-1">
+          <a
+            href="#"
+            onclick="route('dashboard')"
+            class="nav-link text-gray-700 block px-3 py-2 rounded-md text-base font-medium"
+            data-page="dashboard"
+            >Dashboard</a
+          >
+          <a
+            href="#"
+            onclick="route('transfer')"
+            class="nav-link text-gray-700 block px-3 py-2 rounded-md text-base font-medium"
+            data-page="transfer"
+            >Transfer</a
+          >
+          <a
+            href="#"
+            onclick="route('history')"
+            class="nav-link text-gray-700 block px-3 py-2 rounded-md text-base font-medium"
+            data-page="history"
+            >History</a
+          >
+          <a
+            href="#"
+            onclick="route('profile')"
+            class="nav-link text-gray-700 block px-3 py-2 rounded-md text-base font-medium"
+            data-page="profile"
+            >Profile</a
+          >
+          <button
+            onclick="logout()"
+            class="btn bg-red-500 hover:bg-red-600 text-white font-medium w-full py-2 px-4 rounded-lg shadow-md text-base"
+          >
+            Logout
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow p-4 md:p-8 flex items-center justify-center">
+      <!-- Notification/Alert Box (Global) -->
+      <div
+        id="alert-box"
+        class="fixed top-2 right-2 z-50 p-4 rounded-lg shadow-xl text-white hidden"
+        role="alert"
+      >
+        <p id="alert-message" class="font-medium"></p>
+      </div>
+
+      <!-- VIEW CONTAINERS -->
+
+      <!-- 1. Login Page -->
+      <div id="login-view" class="view w-full max-w-md">
+        <div class="card bg-white p-8 rounded-xl shadow-2xl">
+          <h1 class="text-3xl font-bold text-center text-primary-600 mb-6">
+            Welcome Back
+          </h1>
+          <form id="login-form" onsubmit="handleLogin(event)">
+            <div class="mb-4">
+              <label
+                for="login-email"
+                class="block text-sm font-medium text-gray-700 mb-1"
+                >Email</label
+              >
+              <input
+                type="email"
+                id="login-email"
+                required
+                class="input-field w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+              />
+            </div>
+            <div class="mb-6">
+              <label
+                for="login-password"
+                class="block text-sm font-medium text-gray-700 mb-1"
+                >Password</label
+              >
+              <input
+                type="password"
+                id="login-password"
+                required
+                class="input-field w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+              />
+            </div>
+            <button
+              type="submit"
+              class="btn w-full bg-primary-500 hover:bg-primary-600 text-white font-semibold py-3 rounded-lg shadow-md"
+            >
+              Login
+            </button>
+          </form>
+          <p class="mt-6 text-center text-sm text-gray-600">
+            Don't have an account?
+            <a
+              href="#"
+              onclick="route('register'); return false;"
+              class="text-primary-500 hover:text-primary-600 font-medium"
+              >Register here</a
+            >
+          </p>
+        </div>
+      </div>
+
+      <!-- 2. Registration Page -->
+      <div id="register-view" class="view hidden w-full max-w-md">
+        <div class="card bg-white p-8 rounded-xl shadow-2xl">
+          <h1 class="text-3xl font-bold text-center text-primary-600 mb-6">
+            Create Account
+          </h1>
+          <form id="register-form" onsubmit="handleRegister(event)">
+            <div class="mb-4">
+              <label
+                for="register-name"
+                class="block text-sm font-medium text-gray-700 mb-1"
+                >Full Name</label
+              >
+              <input
+                type="text"
+                id="register-name"
+                required
+                class="input-field w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+              />
+            </div>
+            <div class="mb-4">
+              <label
+                for="register-email"
+                class="block text-sm font-medium text-gray-700 mb-1"
+                >Email</label
+              >
+              <input
+                type="email"
+                id="register-email"
+                required
+                class="input-field w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+              />
+            </div>
+            <div class="mb-6">
+              <label
+                for="register-password"
+                class="block text-sm font-medium text-gray-700 mb-1"
+                >Password</label
+              >
+              <input
+                type="password"
+                id="register-password"
+                required
+                minlength="6"
+                class="input-field w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+              />
+            </div>
+            <button
+              type="submit"
+              class="btn w-full bg-secondary-500 hover:bg-secondary-600 text-white font-semibold py-3 rounded-lg shadow-md"
+            >
+              Register
+            </button>
+          </form>
+          <p class="mt-6 text-center text-sm text-gray-600">
+            Already have an account?
+            <a
+              href="#"
+              onclick="route('login'); return false;"
+              class="text-primary-500 hover:text-primary-600 font-medium"
+              >Log in</a
+            >
+          </p>
+        </div>
+      </div>
+
+      <!-- 3. Dashboard Page -->
+      <div id="dashboard-view" class="view hidden w-full max-w-4xl">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 w-full">
+          <!-- Main Balance Card (Spans 2 columns on large screens) -->
+          <div class="lg:col-span-2">
+            <div
+              class="card bg-primary-500 text-white p-6 sm:p-8 rounded-xl shadow-xl h-full flex flex-col justify-between"
+            >
+              <div>
+                <p class="text-xl sm:text-2xl font-semibold mb-2">
+                  Hello, <span id="dashboard-name">User</span>!
+                </p>
+                <h2 class="text-2xl sm:text-3xl font-light mb-6">
+                  Your Current Balance
+                </h2>
+                <p
+                  class="text-5xl sm:text-6xl font-extrabold"
+                  id="dashboard-balance"
+                >
+                  $0.00
+                </p>
+              </div>
+              <button
+                onclick="route('transfer')"
+                class="mt-8 btn bg-white text-primary-500 hover:bg-gray-100 font-semibold py-3 px-6 rounded-lg shadow-lg self-start"
+              >
+                Quick Send Money
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Actions / Last Transactions -->
+          <div class="lg:col-span-1 flex flex-col space-y-8">
+            <!-- Quick Actions -->
+            <div class="card bg-white p-6 rounded-xl shadow-lg">
+              <h3 class="text-xl font-semibold text-gray-700 mb-4">
+                Quick Actions
+              </h3>
+              <div class="flex flex-col space-y-4">
+                <button
+                  onclick="route('transfer')"
+                  class="btn flex items-center justify-start space-x-3 text-primary-500 hover:text-primary-600 bg-gray-100 hover:bg-gray-200 py-3 px-4 rounded-lg font-medium transition duration-150"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="h-5 w-5"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M10 2a1 1 0 011 1v5.5a.5.5 0 001 0V4a1 1 0 112 0v5.5a.5.5 0 001 0V7a1 1 0 112 0v7a3 3 0 01-3 3H5a3 3 0 01-3-3V7a1 1 0 112 0v3.5a.5.5 0 001 0V3a1 1 0 011-1z"
+                      clip-rule="evenodd"
+                    />
+                  </svg>
+                  <span>Send Money</span>
+                </button>
+                <button
+                  onclick="route('history')"
+                  class="btn flex items-center justify-start space-x-3 text-secondary-500 hover:text-secondary-600 bg-gray-100 hover:bg-gray-200 py-3 px-4 rounded-lg font-medium transition duration-150"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="h-5 w-5"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                  >
+                    <path
+                      fill-rule="evenodd"
+                      d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l3 3a1 1 0 001.414-1.414L11 9.586V6z"
+                      clip-rule="evenodd"
+                    />
+                  </svg>
+                  <span>View History</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Last 3 Transactions -->
+            <div class="card bg-white p-6 rounded-xl shadow-lg">
+              <h3 class="text-xl font-semibold text-gray-700 mb-4">
+                Last Transactions
+              </h3>
+              <ul id="last-transactions-list" class="space-y-3">
+                <!-- Transactions loaded here -->
+                <li class="text-gray-500 italic">No recent transactions.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Send Money Form -->
+      <div id="transfer-view" class="view hidden w-full max-w-lg">
+        <div class="card bg-white p-8 rounded-xl shadow-2xl">
+          <h1 class="text-3xl font-bold text-center text-primary-600 mb-8">
+            Send Money
+          </h1>
+          <form id="send-form" onsubmit="handleSend(event)">
+            <div class="mb-4">
+              <label
+                for="recipient-email"
+                class="block text-sm font-medium text-gray-700 mb-1"
+                >Recipient Email</label
+              >
+              <input
+                type="email"
+                id="recipient-email"
+                required
+                class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+                placeholder="user@example.com"
+              />
+            </div>
+            <div class="mb-4">
+              <label
+                for="amount"
+                class="block text-sm font-medium text-gray-700 mb-1"
+                >Amount ($)</label
+              >
+              <input
+                type="number"
+                id="amount"
+                required
+                min="1"
+                step="0.01"
+                class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+                placeholder="Minimum $1.00"
+              />
+            </div>
+            <div class="mb-6">
+              <label
+                for="memo"
+                class="block text-sm font-medium text-gray-700 mb-1"
+                >Memo (Optional)</label
+              >
+              <input
+                type="text"
+                id="memo"
+                maxlength="50"
+                class="input-field w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-primary-500 focus:border-primary-500"
+                placeholder="E.g., Dinner payment"
+              />
+            </div>
+            <button
+              type="submit"
+              class="btn w-full bg-primary-500 hover:bg-primary-600 text-white font-semibold py-4 rounded-lg shadow-md"
+            >
+              Confirm Transfer
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- 5. Transaction History Page -->
+      <div id="history-view" class="view hidden w-full max-w-4xl">
+        <div class="card bg-white p-6 rounded-xl shadow-2xl">
+          <h1 class="text-3xl font-bold text-primary-600 mb-6">
+            Transaction History
+          </h1>
+          <div id="history-container" class="space-y-4">
+            <!-- History list will be populated here -->
+            <p class="text-gray-500 italic" id="history-loading-msg">
+              Loading history...
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. User Profile Page -->
+      <div id="profile-view" class="view hidden w-full max-w-lg">
+        <div class="card bg-white p-8 rounded-xl shadow-2xl text-center">
+          <div
+            class="w-24 h-24 mx-auto rounded-full bg-primary-500 flex items-center justify-center mb-4"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-12 w-12 text-white"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+                clip-rule="evenodd"
+              />
+            </svg>
+          </div>
+          <h1 class="text-3xl font-bold text-gray-800 mb-2" id="profile-name">
+            User Name
+          </h1>
+          <p class="text-xl text-primary-600 mb-6" id="profile-email">
+            user@example.com
+          </p>
+
+          <div class="text-left space-y-4">
+            <div class="border-b pb-3">
+              <p class="text-sm font-medium text-gray-500">Account Status</p>
+              <p
+                class="text-lg font-semibold text-secondary-500"
+                id="profile-status"
+              >
+                Active
+              </p>
+            </div>
+            <div class="border-b pb-3">
+              <p class="text-sm font-medium text-gray-500">Current Balance</p>
+              <p
+                class="text-lg font-semibold text-gray-700"
+                id="profile-balance-detail"
+              >
+                $0.00
+              </p>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-gray-500">Member Since</p>
+              <p
+                class="text-lg font-semibold text-gray-700"
+                id="profile-joined-date"
+              >
+                N/A
+              </p>
+            </div>
+          </div>
+
+          <button
+            onclick="logout()"
+            class="mt-8 btn w-full bg-red-500 hover:bg-red-600 text-white font-semibold py-3 rounded-lg shadow-md"
+          >
+            Log Out of FinanceFlow
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- JavaScript Logic -->
+    <script>
+      // --- Configuration and State ---
+      const API_URL = "/api";
+      const TOKEN_KEY = "financeFlowAuthToken";
+      const VIEWS = [
+        "login",
+        "register",
+        "dashboard",
+        "transfer",
+        "history",
+        "profile",
+      ];
+      let state = {
+        token: localStorage.getItem(TOKEN_KEY),
+        user: null,
+        history: [],
+        currentPage: "login", // Default route
+      };
+
+      // --- Helper Functions ---
+
+      /**
+       * Simulates a network request with exponential backoff for retries.
+       * @param {string} endpoint - The API endpoint (e.g., '/login').
+       * @param {object} config - The fetch configuration (method, headers, body).
+       * @returns {Promise<object>} The JSON response body.
+       */
+      async function secureFetch(endpoint, config = {}) {
+        const url = API_URL + endpoint;
+        const maxRetries = 3;
+        let lastError = null;
+
+        // Inject JWT token if available
+        if (state.token) {
+          config.headers = {
+            ...config.headers,
+            Authorization: `Bearer ${state.token}`,
+          };
+        }
+        config.headers = {
+          ...config.headers,
+          "Content-Type": "application/json",
+        };
+
+        for (let i = 0; i < maxRetries; i++) {
+          try {
+            const response = await fetch(url, config);
+            const data = await response.json();
+
+            if (!response.ok) {
+              // Handle server-side errors (4xx, 5xx)
+              const errorMessage =
+                data.message || `API Error: ${response.statusText}`;
+              if (response.status === 401) {
+                // Unauthorized - force logout
+                alertMessage(
+                  "Session expired. Please log in again.",
+                  "failure"
+                );
+                logout(false);
+                return Promise.reject(new Error("Unauthorized"));
+              }
+              return Promise.reject(new Error(errorMessage));
+            }
+            return data;
+          } catch (error) {
+            lastError = error;
+            if (i < maxRetries - 1) {
+              const delay = Math.pow(2, i) * 1000; // Exponential backoff (1s, 2s, 4s)
+              await new Promise((resolve) => setTimeout(resolve, delay));
+            }
+          }
+        }
+        // If all retries fail
+        console.error("All retries failed:", lastError);
+        return Promise.reject(
+          new Error(`Network or Server connection failed: ${lastError.message}`)
+        );
+      }
+
+      /**
+       * Shows a temporary alert message.
+       * @param {string} message - The message to display.
+       * @param {'success'|'failure'|'info'} type - The type of alert.
+       */
+      function alertMessage(message, type) {
+        const box = document.getElementById("alert-box");
+        const msgEl = document.getElementById("alert-message");
+
+        // Set classes based on type
+        box.classList.remove(
+          "bg-green-500",
+          "bg-red-500",
+          "bg-blue-500",
+          "hidden"
+        );
+        if (type === "success") {
+          box.classList.add("bg-secondary-500");
+        } else if (type === "failure") {
+          box.classList.add("bg-red-500");
+        } else {
+          box.classList.add("bg-primary-500");
+        }
+
+        msgEl.textContent = message;
+        box.classList.remove("hidden");
+
+        setTimeout(() => {
+          box.classList.add("hidden");
+        }, 5000);
+      }
+
+      /**
+       * Formats a number as USD currency.
+       * @param {number} amount
+       * @returns {string} Formatted currency string.
+       */
+      function formatCurrency(amount) {
+        return new Intl.NumberFormat("en-US", {
+          style: "currency",
+          currency: "USD",
+        }).format(amount);
+      }
+
+      // --- Routing and Navigation ---
+
+      /**
+       * Switches the active view.
+       * @param {string} pageName - The name of the view to switch to (e.g., 'dashboard').
+       */
+      function route(pageName) {
+        // Validate page name
+        if (!VIEWS.includes(pageName)) {
+          console.error(`Unknown page: ${pageName}`);
+          pageName = "login";
+        }
+
+        // Authentication check: If accessing a secure page without a token, go to login
+        const securePages = ["dashboard", "transfer", "history", "profile"];
+        if (securePages.includes(pageName) && !state.token) {
+          pageName = "login";
+        }
+
+        state.currentPage = pageName;
+        document.title = `FinanceFlow - ${
+          pageName.charAt(0).toUpperCase() + pageName.slice(1)
+        }`;
+
+        // 1. Hide/Show Navbar
+        const navbar = document.getElementById("navbar");
+        if (securePages.includes(pageName)) {
+          navbar.classList.remove("hidden");
+        } else {
+          navbar.classList.add("hidden");
+        }
+
+        // 2. Hide all views and show the target view
+        VIEWS.forEach((view) => {
+          const viewEl = document.getElementById(`${view}-view`);
+          if (viewEl) {
+            if (view === pageName) {
+              viewEl.classList.remove("hidden");
+              // Ensure main content is centered for auth views
+              if (["login", "register"].includes(pageName)) {
+                document
+                  .querySelector("main")
+                  .classList.add("items-center", "justify-center");
+              } else {
+                document
+                  .querySelector("main")
+                  .classList.remove("items-center", "justify-center");
+              }
+            } else {
+              viewEl.classList.add("hidden");
+            }
+          }
+        });
+
+        // 3. Update view-specific content and data
+        if (pageName === "dashboard") {
+          fetchUserData();
+          fetchHistory(3); // Fetch last 3 for dashboard
+        } else if (pageName === "history") {
+          fetchHistory(); // Fetch all for history page
+        } else if (pageName === "profile") {
+          updateProfileView();
+        }
+
+        // 4. Update Nav Link active state
+        document.querySelectorAll(".nav-link").forEach((link) => {
+          link.classList.remove("bg-gray-100", "text-primary-600");
+          if (link.dataset.page === pageName) {
+            link.classList.add("bg-gray-100", "text-primary-600");
+          }
+        });
+      }
+
+      // --- Data Fetching and View Updates (Secure Logic) ---
+
+      /** Fetches user data and updates all relevant fields. */
+      async function fetchUserData() {
+        try {
+          const data = await secureFetch("/user", { method: "GET" });
+          state.user = data;
+          const { name, email, balance, joinedDate } = data;
+
+          // Dashboard Update
+          document.getElementById("dashboard-name").textContent = name;
+          document.getElementById("dashboard-balance").textContent =
+            formatCurrency(balance);
+
+          // Profile Update
+          document.getElementById("profile-name").textContent = name;
+          document.getElementById("profile-email").textContent = email;
+          document.getElementById("profile-balance-detail").textContent =
+            formatCurrency(balance);
+          document.getElementById("profile-joined-date").textContent = new Date(
+            joinedDate
+          ).toLocaleDateString();
+        } catch (error) {
+          console.error("Failed to fetch user data:", error.message);
+          alertMessage("Failed to load user data.", "failure");
+        }
+      }
+
+      /**
+       * Fetches transaction history and updates dashboard/history view.
+       * @param {number} [limit] - Optional limit for dashboard quick view.
+       */
+      async function fetchHistory(limit) {
+        const listContainerId = limit
+          ? "last-transactions-list"
+          : "history-container";
+        const container = document.getElementById(listContainerId);
+
+        // Set loading state
+        if (!limit) {
+          container.innerHTML =
+            '<p class="text-gray-500 italic">Loading history...</p>';
+        } else {
+          container.innerHTML = "";
+        }
+
+        try {
+          const data = await secureFetch("/history", { method: "GET" });
+          state.history = data;
+          const transactions = limit ? data.slice(0, limit) : data;
+
+          if (transactions.length === 0) {
+            container.innerHTML = `<p class="text-gray-500 italic">${
+              limit
+                ? "No recent transactions."
+                : "You have no transaction history."
+            }</p>`;
+            return;
+          }
+
+          container.innerHTML = ""; // Clear loading/placeholder message
+
+          transactions.forEach((tx) => {
+            const isCredit = tx.type === "credit";
+            const amountText = `${isCredit ? "+" : "-"}${formatCurrency(
+              tx.amount
+            )}`;
+            const colorClass = isCredit ? "text-secondary-500" : "text-red-500";
+            const icon = isCredit
+              ? '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-secondary-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 0l-3 3a1 1 0 001.414 1.414L9 9.414V13a1 1 0 102 0V9.414l1.293 1.293a1 1 0 001.414-1.414z" clip-rule="evenodd" /></svg>'
+              : '<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v3.586L7.707 9.293a1 1 0 00-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 10.586V7z" clip-rule="evenodd" /></svg>';
+
+            const listItem = `
+                        <li class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                            <div class="flex items-center space-x-3">
+                                ${icon}
+                                <div>
+                                    <p class="font-medium text-gray-800">${
+                                      tx.description
+                                    }</p>
+                                    <p class="text-xs text-gray-500">${new Date(
+                                      tx.date
+                                    ).toLocaleString()}</p>
+                                </div>
+                            </div>
+                            <p class="font-semibold ${colorClass}">${amountText}</p>
+                        </li>
+                    `;
+            container.insertAdjacentHTML("beforeend", listItem);
+          });
+        } catch (error) {
+          console.error("Failed to fetch history:", error.message);
+          container.innerHTML =
+            '<p class="text-red-500 italic">Error loading transactions.</p>';
+        }
+      }
+
+      function updateProfileView() {
+        if (state.user) {
+          // All updates handled in fetchUserData, just ensure view is up to date
+          // Trigger fetch to ensure freshest data
+          fetchUserData();
+        }
+      }
+
+      // --- Authentication Handlers (Public Logic) ---
+
+      async function handleRegister(event) {
+        event.preventDefault();
+        const name = document.getElementById("register-name").value.trim();
+        const email = document.getElementById("register-email").value.trim();
+        const password = document
+          .getElementById("register-password")
+          .value.trim();
+
+        if (!name || !email || password.length < 6) {
+          alertMessage(
+            "Please fill all fields and ensure password is at least 6 characters.",
+            "failure"
+          );
+          return;
+        }
+
+        try {
+          // Show loading/disable form
+          document.querySelector("#register-form button").textContent =
+            "Registering...";
+          document.querySelector("#register-form button").disabled = true;
+
+          const response = await secureFetch("/register", {
+            method: "POST",
+            body: JSON.stringify({ name, email, password }),
+          });
+
+          // Assuming a successful registration response returns a token or success message
+          if (response.token) {
+            state.token = response.token;
+            localStorage.setItem(TOKEN_KEY, response.token);
+            alertMessage(
+              "Registration successful! Redirecting to Dashboard.",
+              "success"
+            );
+            route("dashboard");
+          } else {
+            alertMessage(
+              response.message || "Registration successful. Please log in.",
+              "info"
+            );
+            route("login");
+          }
+        } catch (error) {
+          alertMessage(error.message || "Registration failed.", "failure");
+        } finally {
+          // Reset form button
+          document.querySelector("#register-form button").textContent =
+            "Register";
+          document.querySelector("#register-form button").disabled = false;
+        }
+      }
+
+      async function handleLogin(event) {
+        event.preventDefault();
+        const email = document.getElementById("login-email").value.trim();
+        const password = document.getElementById("login-password").value.trim();
+
+        try {
+          // Show loading/disable form
+          document.querySelector("#login-form button").textContent =
+            "Logging in...";
+          document.querySelector("#login-form button").disabled = true;
+
+          const response = await secureFetch("/login", {
+            method: "POST",
+            body: JSON.stringify({ email, password }),
+          });
+
+          if (response.token) {
+            state.token = response.token;
+            localStorage.setItem(TOKEN_KEY, response.token);
+            alertMessage("Login successful! Welcome back.", "success");
+            route("dashboard");
+          } else {
+            // Should not happen if API is correct, but safe fallback
+            alertMessage("Login failed: Token not received.", "failure");
+          }
+        } catch (error) {
+          alertMessage(
+            error.message || "Login failed. Check your credentials.",
+            "failure"
+          );
+        } finally {
+          // Reset form button
+          document.querySelector("#login-form button").textContent = "Login";
+          document.querySelector("#login-form button").disabled = false;
+        }
+      }
+
+      function logout(doRedirect = true) {
+        state.token = null;
+        state.user = null;
+        state.history = [];
+        localStorage.removeItem(TOKEN_KEY);
+        alertMessage("You have been logged out.", "info");
+        if (doRedirect) {
+          route("login");
+        }
+      }
+
+      // --- Core Application Logic ---
+
+      async function handleSend(event) {
+        event.preventDefault();
+        const recipientEmail = document
+          .getElementById("recipient-email")
+          .value.trim();
+        const amount = parseFloat(document.getElementById("amount").value);
+        const memo = document.getElementById("memo").value.trim();
+
+        if (!recipientEmail || isNaN(amount) || amount <= 0) {
+          alertMessage(
+            "Please enter a valid recipient email and a positive amount.",
+            "failure"
+          );
+          return;
+        }
+
+        if (state.user && amount > state.user.balance) {
+          alertMessage("Transfer failed: Insufficient balance.", "failure");
+          return;
+        }
+
+        try {
+          // Show loading/disable form
+          document.querySelector("#send-form button").textContent =
+            "Processing...";
+          document.querySelector("#send-form button").disabled = true;
+
+          const response = await secureFetch("/send", {
+            method: "POST",
+            body: JSON.stringify({ recipientEmail, amount, memo }),
+          });
+
+          alertMessage(
+            response.message ||
+              `Successfully sent ${formatCurrency(
+                amount
+              )} to ${recipientEmail}.`,
+            "success"
+          );
+          document.getElementById("send-form").reset();
+          fetchUserData(); // Refresh balance
+          fetchHistory(); // Refresh history
+          route("dashboard");
+        } catch (error) {
+          alertMessage(
+            error.message || "Transfer failed. Please check recipient details.",
+            "failure"
+          );
+        } finally {
+          // Reset form button
+          document.querySelector("#send-form button").textContent =
+            "Confirm Transfer";
+          document.querySelector("#send-form button").disabled = false;
+        }
+      }
+
+      // --- Mock API Implementation (for testing without a real backend) ---
+      // REMOVE THIS BLOCK when connecting to a real API!
+      (function mockApiSetup() {
+        const mockUsers = {
+          "test@user.com": {
+            id: "user-123",
+            name: "Alex Johnson",
+            email: "test@user.com",
+            balance: 5000.75,
+            joinedDate: "2023-01-15",
+          },
+          "jane@doe.com": {
+            id: "user-456",
+            name: "Jane Doe",
+            email: "jane@doe.com",
+            balance: 100.0,
+            joinedDate: "2024-05-20",
+          },
+        };
+        let mockHistory = [
+          {
+            id: 1,
+            type: "debit",
+            description: "Payment to Jane Doe",
+            amount: 50.0,
+            date: new Date(Date.now() - 86400000).toISOString(),
+          },
+          {
+            id: 2,
+            type: "credit",
+            description: "Received from Client X",
+            amount: 1200.0,
+            date: new Date(Date.now() - 340000000).toISOString(),
+          },
+          {
+            id: 3,
+            type: "debit",
+            description: "Online Subscription",
+            amount: 15.99,
+            date: new Date(Date.now() - 500000000).toISOString(),
+          },
+        ];
+
+        const MOCK_TOKEN = "mock-jwt-token-12345";
+
+        const originalFetch = window.fetch;
+        window.fetch = (url, config) => {
+          const parts = url.split(API_URL);
+          if (parts.length === 2) {
+            const endpoint = parts[1];
+            const method = config.method;
+            const body = config.body ? JSON.parse(config.body) : {};
+
+            return new Promise((resolve) => {
+              setTimeout(() => {
+                // Simulate network delay
+                let response;
+                let status = 200;
+
+                // Check Authorization for secure endpoints
+                const requiresAuth = !["/register", "/login"].includes(
+                  endpoint
+                );
+                const token =
+                  config.headers?.Authorization?.split("Bearer ")[1];
+
+                if (requiresAuth && token !== MOCK_TOKEN) {
+                  status = 401;
+                  response = {
+                    message: "Unauthorized access or session expired",
+                  };
+                } else {
+                  switch (`${method} ${endpoint}`) {
+                    case "POST /register":
+                      if (mockUsers[body.email]) {
+                        status = 409;
+                        response = { message: "User already exists." };
+                      } else {
+                        mockUsers[body.email] = {
+                          id: `user-${Date.now()}`,
+                          name: body.name,
+                          email: body.email,
+                          balance: 1000.0,
+                          joinedDate: new Date().toISOString(),
+                        };
+                        response = {
+                          message: "Registration successful.",
+                          token: MOCK_TOKEN,
+                        };
+                      }
+                      break;
+
+                    case "POST /login":
+                      if (
+                        mockUsers[body.email] &&
+                        body.password === "password"
+                      ) {
+                        // Mock password check
+                        response = { token: MOCK_TOKEN };
+                      } else {
+                        status = 401;
+                        response = { message: "Invalid credentials." };
+                      }
+                      break;
+
+                    case "GET /user":
+                      // Always return the mock user data
+                      response = mockUsers["test@user.com"];
+                      break;
+
+                    case "GET /history":
+                      // Return the mock history, sorted by date
+                      response = mockHistory.sort(
+                        (a, b) => new Date(b.date) - new Date(a.date)
+                      );
+                      break;
+
+                    case "POST /send":
+                      const sender = mockUsers["test@user.com"];
+                      const recipient = mockUsers[body.recipientEmail];
+
+                      if (!recipient) {
+                        status = 404;
+                        response = { message: "Recipient email not found." };
+                      } else if (sender.balance < body.amount) {
+                        status = 400;
+                        response = { message: "Insufficient balance." };
+                      } else {
+                        // Mock transaction logic
+                        sender.balance -= body.amount;
+                        recipient.balance += body.amount;
+
+                        // Add mock history entries
+                        mockHistory.push({
+                          id: Date.now() + 1,
+                          type: "debit",
+                          description: `Transfer to ${recipient.name}`,
+                          amount: body.amount,
+                          date: new Date().toISOString(),
+                          memo: body.memo,
+                        });
+                        mockHistory.push({
+                          id: Date.now() + 2,
+                          type: "credit",
+                          description: `Received from ${sender.name}`,
+                          amount: body.amount,
+                          date: new Date().toISOString(),
+                          memo: body.memo,
+                        });
+                        response = {
+                          message: "Transfer completed successfully!",
+                        };
+                      }
+                      break;
+
+                    default:
+                      status = 404;
+                      response = { message: "Endpoint not found." };
+                  }
+                }
+
+                resolve({
+                  ok: status >= 200 && status < 300,
+                  status: status,
+                  json: () => Promise.resolve(response),
+                  text: () => Promise.resolve(JSON.stringify(response)),
+                  statusText: status === 401 ? "Unauthorized" : "OK",
+                });
+              }, 500); // 500ms delay for realism
+            }); // FIX: Changed `};` to `});` to close the Promise executor function and the Promise constructor call.
+          }
+          return originalFetch(url, config); // Use original fetch for other requests (e.g., Tailwind CDN)
+        };
+      })();
+      // END MOCK API BLOCK
+
+      // --- Initial Load ---
+      window.onload = function () {
+        // Mobile Menu Toggle
+        document
+          .getElementById("mobile-menu-btn")
+          .addEventListener("click", () => {
+            const mobileMenu = document.getElementById("mobile-menu");
+            mobileMenu.classList.toggle("hidden");
+          });
+
+        // Initial route check
+        if (state.token) {
+          // If token exists, attempt to load user data and go to dashboard
+          route("dashboard");
+        } else {
+          // If no token, go to login page
+          route("login");
+        }
+      };
+    </script>
+  </body>
+</html>
