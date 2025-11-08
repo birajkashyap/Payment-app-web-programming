@@ -12,13 +12,13 @@ connectDB();
 
 const app = express();
 
-// ✅ Parse JSON FIRST
+// Parse JSON FIRST
 app.use(express.json());
 
-// ✅ CORS
+// CORS
 app.use(cors());
 
-// ✅ Debug logger
+// Debug logger
 app.use((req, res, next) => {
   console.log(`${req.method} ${req.url}`);
   console.log("Headers:", req.headers);
@@ -26,17 +26,17 @@ app.use((req, res, next) => {
   next();
 });
 
-// ✅ Test route
+// Test route
 app.get("/ping", (req, res) => {
   res.send("PONG");
 });
 
-// ✅ Public routes
+// Public routes
 app.use("/api", authRoutes);
 
-// ✅ Private routes
+// Private routes
 app.use("/api", userRoutes);
 app.use("/api", transactionRoutes);
 
 const PORT = 5001;
-app.listen(PORT, () => console.log(`✅ Server running on port ${PORT}`));
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
